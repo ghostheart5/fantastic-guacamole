@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fantastic_guacamole/ui/navigation/app_view_navigation.dart';
 import 'package:fantastic_guacamole/domain/entities/creator_handshake.dart';
 import 'package:fantastic_guacamole/domain/planning/habit_reminder_days.dart';
@@ -788,7 +790,7 @@ class _CreatorHandshakePreviewCard extends StatelessWidget {
   }
 }
 
-class _CreatorHandshakeResultCard extends StatelessWidget {
+class _CreatorHandshakeResultCard extends ConsumerStatefulWidget {
   const _CreatorHandshakeResultCard({
     required this.state,
     required this.onUndo,
@@ -804,9 +806,58 @@ class _CreatorHandshakeResultCard extends StatelessWidget {
   final VoidCallback onNewItem;
 
   @override
+  ConsumerState<_CreatorHandshakeResultCard> createState() =>
+      _CreatorHandshakeResultCardState();
+}
+
+class _CreatorHandshakeResultCardState
+    extends ConsumerState<_CreatorHandshakeResultCard> {
+  Timer? _undoTimer;
+  bool _undoExpired = false;
+
+  Duration get _undoRemaining => widget.state.receipt!.undoExpiresAt.difference(
+    ref.read(creatorHandshakeClockProvider)(),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _watchUndoExpiry();
+  }
+
+  @override
+  void didUpdateWidget(covariant _CreatorHandshakeResultCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.state.receipt != widget.state.receipt ||
+        (oldWidget.onUndo == null) != (widget.onUndo == null)) {
+      _watchUndoExpiry();
+    }
+  }
+
+  void _watchUndoExpiry() {
+    _undoTimer?.cancel();
+    _undoExpired = false;
+    if (widget.onUndo == null) return;
+    final remaining = _undoRemaining;
+    if (remaining > Duration.zero) {
+      _undoTimer = Timer(remaining, () => setState(() => _undoExpired = true));
+    }
+  }
+
+  @override
+  void dispose() {
+    _undoTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final copy = ChronoSparkLocalizations.of(context).creator;
+    final state = widget.state;
     final CreatorHandshakeReceipt receipt = state.receipt!;
+    final onUndo = widget.onUndo;
+    final bool canUndo =
+        onUndo != null && !_undoExpired && _undoRemaining > Duration.zero;
     final bool undone = state.phase == CreatorHandshakePhase.undone;
     // An undated task belongs in the Library; Timeline projects tasks only
     // when they have a scheduled time or deadline.
@@ -855,7 +906,11 @@ class _CreatorHandshakeResultCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            copy.message(state.message ?? ''),
+            onUndo != null && !canUndo
+                ? copy.message(
+                    'The undo window expired. The saved item was not changed.',
+                  )
+                : copy.message(state.message ?? ''),
             style: const TextStyle(
               color: Colors.white70,
               fontSize: 12,
@@ -888,13 +943,13 @@ class _CreatorHandshakeResultCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              if (onUndo != null)
+              if (canUndo)
                 SizedBox(
                   height: 48,
                   child: OutlinedButton.icon(
                     key: const Key('creator-undo-confirmed'),
                     onPressed: () async {
-                      await onUndo!();
+                      await onUndo();
                     },
                     icon: const Icon(Icons.undo_rounded, size: 16),
                     label: Text(copy.undo),
@@ -906,8 +961,8 @@ class _CreatorHandshakeResultCard extends StatelessWidget {
                   child: FilledButton.icon(
                     key: const Key('creator-open-saved-result'),
                     onPressed: browseSaved
-                        ? () => onBrowseSaved(savedKind)
-                        : onTimeline,
+                        ? () => widget.onBrowseSaved(savedKind)
+                        : widget.onTimeline,
                     icon: Icon(
                       browseSaved
                           ? Icons.library_books_outlined
@@ -924,7 +979,7 @@ class _CreatorHandshakeResultCard extends StatelessWidget {
               SizedBox(
                 height: 48,
                 child: TextButton(
-                  onPressed: onNewItem,
+                  onPressed: widget.onNewItem,
                   child: Text(copy.newItem),
                 ),
               ),

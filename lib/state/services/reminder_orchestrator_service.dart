@@ -77,12 +77,21 @@ class ReminderOrchestratorService {
     this._loadHabitOccurrences,
     this._loadGoalTasks,
     this._loadTasks,
+    this._exactHabitAlarmsEnabled,
     DateTime Function()? now,
     String Function()? timeZoneName,
     bool Function()? isSpanish,
   }) : _now = now ?? DateTime.now,
        _timeZoneName = timeZoneName ?? _deviceTimeZoneName,
        _isSpanish = isSpanish ?? appLanguageIsSpanish;
+
+  final bool Function()? _exactHabitAlarmsEnabled;
+
+  String _fingerprintFor(_PlannedReminder item, String zone) =>
+      item.fingerprint(
+        zone,
+        exactCadence: _exactHabitAlarmsEnabled?.call() == true,
+      );
 
   /// The main reminder switch; missing means on, as before it existed.
   static const String remindersEnabledKey = 'reminders_enabled';

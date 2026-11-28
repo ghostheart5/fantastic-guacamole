@@ -7,6 +7,7 @@ import 'package:fantastic_guacamole/domain/entities/notification_entity.dart';
 import 'package:fantastic_guacamole/domain/entities/habit_entity.dart';
 import 'package:fantastic_guacamole/domain/ports/notification_scheduler_port.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -263,6 +264,19 @@ class NotificationScheduler implements NotificationSchedulerPort {
     ),
   );
 
+  // Null until Android reports its special-access status (or off Android).
+  final ValueNotifier<bool?> exactHabitAlarmAccess = ValueNotifier<bool?>(null);
+
+  Future<void> requestExactHabitAlarmAccess() async {
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android == null) return;
+    await android.requestExactAlarmsPermission();
+    exactHabitAlarmAccess.value = await android.canScheduleExactNotifications();
+  }
+
   Future<bool> init({bool requestPermissions = false}) async {
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const darwin = DarwinInitializationSettings(
@@ -296,6 +310,8 @@ class NotificationScheduler implements NotificationSchedulerPort {
         >();
 
     await androidPlugin?.createNotificationChannel(_channel);
+    exactHabitAlarmAccess.value = await androidPlugin
+        ?.canScheduleExactNotifications();
 
     if (!requestPermissions) {
       // Query the platform we are actually on. This previously read
@@ -556,16 +572,28 @@ class NotificationScheduler implements NotificationSchedulerPort {
             'cadence': cadence.name,
             'firstScheduledLocal': local.toIso8601String(),
           });
-    await _plugin.zonedSchedule(
-      id: _notificationId(_platformKey(id, accountScope)),
-      title: title,
-      body: body,
-      scheduledDate: scheduled,
-      notificationDetails: _notifDetails,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: match,
-      payload: payload,
-    );
+    Future<void> scheduleWithMode(AndroidScheduleMode mode) =>
+        _plugin.zonedSchedule(
+          id: _notificationId(_platformKey(id, accountScope)),
+          title: title,
+          body: body,
+          scheduledDate: scheduled,
+          notificationDetails: _notifDetails,
+          androidScheduleMode: mode,
+          matchDateTimeComponents: match,
+          payload: payload,
+        );
+
+    if (exactHabitAlarmAccess.value == true) {
+      try {
+        await scheduleWithMode(AndroidScheduleMode.exactAllowWhileIdle);
+        return NotificationScheduleResult.scheduled;
+      } on PlatformException catch (error) {
+        if (error.code != 'exact_alarms_not_permitted') rethrow;
+        exactHabitAlarmAccess.value = false;
+      }
+    }
+    await scheduleWithMode(AndroidScheduleMode.inexactAllowWhileIdle);
     return NotificationScheduleResult.scheduled;
   }
 

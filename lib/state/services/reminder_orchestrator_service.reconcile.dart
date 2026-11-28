@@ -65,13 +65,13 @@ class _PlannedReminder {
   final String day;
 
   /// Changes whenever the time, repeat rule, text or time zone changes.
-  String fingerprint(String zone) {
+  String fingerprint(String zone, {bool exactCadence = false}) {
     final String rule = switch (repeat) {
       _Repeat.once => 'once|${at.toIso8601String()}',
       _Repeat.daily => 'daily|$hour:$minute',
       _Repeat.cadence =>
         'cadence|${cadence!.name}|$hour:$minute|$skippedPeriod'
-            '${day.isEmpty ? '' : '|$day'}',
+            '${day.isEmpty ? '' : '|$day'}${exactCadence ? '|exact' : ''}',
     };
     return sha256
         .convert(utf8.encode(jsonEncode(<String>[zone, rule, title, body])))
@@ -352,7 +352,7 @@ extension _ReminderReconciler on ReminderOrchestratorService {
     };
     for (final _PlannedReminder item in group.wanted) {
       _checkCurrent(run);
-      final String fingerprint = item.fingerprint(run.zone);
+      final String fingerprint = _fingerprintFor(item, run.zone);
       if (pending != null &&
           pending.contains(item.id) &&
           fingerprints[item.id]?.hash == fingerprint) {
@@ -759,7 +759,7 @@ extension _ReminderReconciler on ReminderOrchestratorService {
     final String zone = _timeZoneName();
     for (final _PlannedReminder item in items) {
       values[item.id] = _StoredFingerprint(
-        item.fingerprint(zone),
+        _fingerprintFor(item, zone),
         onceAt: item.repeat == _Repeat.once ? item.at : null,
       );
     }

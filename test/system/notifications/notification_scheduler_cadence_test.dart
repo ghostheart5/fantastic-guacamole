@@ -16,16 +16,21 @@ void main() {
   const channel = MethodChannel('dexterous.com/flutter/local_notifications');
   final calls = <MethodCall>[];
   var permission = true;
+  var exactAccess = false;
   var pending = <Map<String, Object>>[];
   setUp(() async {
     tzdata.initializeTimeZones();
     tz.setLocalLocation(tz.getLocation('America/Chicago'));
     permission = true;
+    exactAccess = false;
     pending = [];
     calls.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
+          if (call.method == 'canScheduleExactNotifications') {
+            return exactAccess;
+          }
           if (call.method == 'pendingNotificationRequests') return pending;
           if (call.method == 'initialize' ||
               call.method == 'areNotificationsEnabled') {
@@ -36,6 +41,33 @@ void main() {
     await NotificationScheduler().init(requestPermissions: false);
     calls.clear();
   });
+  test('cadence uses exact alarms only when Android allows them', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final scheduler = NotificationScheduler();
+    for (final allowed in [false, true]) {
+      exactAccess = allowed;
+      await scheduler.init();
+      calls.clear();
+      final result = await scheduler.scheduleCadenceAt(
+        id: 'habit-test',
+        title: 'Test habit',
+        body: 'Habit reminder',
+        cadence: HabitCadence.daily,
+        firstAt: DateTime(2099, 6, 1, 20),
+        accountScope: 'owner-a',
+      );
+      expect(result, NotificationScheduleResult.scheduled);
+      final call = calls.singleWhere((call) => call.method == 'zonedSchedule');
+      final args = call.arguments as Map<Object?, Object?>;
+      final platform = args['platformSpecifics'] as Map<Object?, Object?>;
+      expect(
+        platform['scheduleMode'],
+        allowed ? 'exactAllowWhileIdle' : 'inexactAllowWhileIdle',
+      );
+    }
+  });
+
   test(
     'pending cadence metadata requires known cadence and a consistent local boundary',
     () async {

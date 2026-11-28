@@ -59,10 +59,13 @@ final reminderOrchestratorServiceProvider =
     Provider<ReminderOrchestratorService>((Ref ref) {
       final scope = ref.watch(accountStorageScopeProvider);
       final occurrences = ref.watch(habitOccurrenceRepositoryProvider);
+      final scheduler = ref.read(notificationSchedulerProvider);
       return ReminderOrchestratorService(
         preferences: ref.watch(accountSharedPrefsStoreProvider),
         notifications: ref.read(notificationsServiceProvider),
-        scheduler: ref.read(notificationSchedulerProvider),
+        scheduler: scheduler,
+        exactHabitAlarmsEnabled: () =>
+            scheduler.exactHabitAlarmAccess.value == true,
         accountScope: scope.isWritable && scope.rawUserId != null
             ? AccountDataRegistry.accountDigest(scope.rawUserId!)
             : null,
