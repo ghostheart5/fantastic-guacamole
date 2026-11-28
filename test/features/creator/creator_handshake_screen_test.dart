@@ -877,6 +877,21 @@ void main() {
         tester.widget<TextField>(find.byType(TextField).first).controller!.text,
         isEmpty,
       );
+      await tester.enterText(find.byType(TextField).first, 'Keep this walk');
+      await tester.ensureVisible(find.text('Save task'));
+      await tester.tap(find.text('Save task'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('creator-undo-confirmed')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 31));
+      expect(find.byKey(const Key('creator-undo-confirmed')), findsNothing);
+      expect(
+        find.text(
+          'It is too late to undo this save. The saved item was not changed.',
+        ),
+        findsOneWidget,
+      );
+      expect(repository.deleteCalls, 1);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

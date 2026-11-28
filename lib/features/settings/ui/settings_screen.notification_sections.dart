@@ -168,9 +168,11 @@ class _ReminderHealthRow extends ConsumerWidget {
     final ReminderOrchestratorService reminders = ref.watch(
       reminderOrchestratorServiceProvider,
     );
+    final exactAccess = ref.watch(exactHabitAlarmAccessProvider);
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[
         permission,
+        exactAccess,
         reminders.lastReminderResult,
         reminders.lastHabitReminderResult,
       ]),
@@ -236,6 +238,29 @@ class _ReminderHealthRow extends ConsumerWidget {
                         onPressed: () => unawaited(action.$2()),
                         child: Text(action.$1),
                       ),
+                    if (good && exactAccess.value == false) ...[
+                      Text(
+                        journeyText(
+                          context,
+                          'Android may delay habit reminders. Allow alarms and reminders for the selected time.',
+                          'Android puede retrasar los recordatorios de h?bitos. Permite alarmas y recordatorios para la hora seleccionada.',
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => unawaited(
+                          ref
+                              .read(notificationPermissionProvider.notifier)
+                              .requestExactHabitAlarmAccess(),
+                        ),
+                        child: Text(
+                          journeyText(
+                            context,
+                            'Allow on-time habit reminders',
+                            'Permitir recordatorios de h?bitos puntuales',
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
