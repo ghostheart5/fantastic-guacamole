@@ -31,10 +31,21 @@ jobs:
           openssl x509 -in recipient.pem -noout -checkend 0
           fingerprint="$(openssl x509 -in recipient.pem -noout -fingerprint -sha256 | cut -d= -f2)"
           test "$fingerprint" = F0:15:B6:24:E7:82:09:F0:B2:18:30:0E:05:CA:1A:43:63:F0:FE:AD:CA:81:B2:A8:A8:2C:2B:07:9F:5F:6A:28
-          gh run download 46171433951 --repo "$GITHUB_REPOSITORY" \
-            --name chronospark-candidate-e715e5284eb0267d2a8eb92243fd5c22a213d4b1-46171433951-2 \
-            --dir moto-candidate
-          echo '1fbd2a8a226bd82f28643b8a935fd790572688f036d98288becbc8b61de696f4  moto-candidate/app-release.aab' | sha256sum --check --strict
+          artifact_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/46171433951/artifacts" --jq '.artifacts[] | select(.name == "chronospark-candidate-e715e5284eb0267d2a8eb92243fd5c22a213d4b1-46171433951-2" and .expired == false) | .id')"
+          [[ "$artifact_id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > candidate.zip
+          mkdir moto-candidate
+          python3 - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          from zipfile import ZipFile
+          
+          with ZipFile("candidate.zip") as archive:
+              bundle = archive.read("app-release.aab")
+          if sha256(bundle).hexdigest() != "1fbd2a8a226bd82f28643b8a935fd790572688f036d98288becbc8b61de696f4":
+              raise SystemExit("Candidate bundle SHA-256 mismatch")
+          Path("moto-candidate/app-release.aab").write_bytes(bundle)
+          PY
           curl --fail --location --silent --show-error \
             https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar \
             --output bundletool.jar
