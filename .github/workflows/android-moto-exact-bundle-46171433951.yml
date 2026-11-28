@@ -66,14 +66,31 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$signing_dir/store.jks"
           printf '%s\n' "$ANDROID_STORE_PASSWORD" > "$signing_dir/store.pass"
           printf '%s\n' "$ANDROID_KEY_PASSWORD" > "$signing_dir/key.pass"
+          expected_cert=d88ecfc61a95b58b533e3896378a2d70894d6ef274d8c56c9f90a77c544e8d79
+          keytool -exportcert -keystore "$signing_dir/store.jks" -alias "$ANDROID_KEY_ALIAS" \
+            -storepass:file "$signing_dir/store.pass" -file "$signing_dir/signer.der"
+          echo "$expected_cert  $signing_dir/signer.der" | sha256sum --check --strict
+          echo "::notice::Signing key certificate verified"
           java -jar bundletool.jar build-apks \
             --bundle=moto-candidate/app-release.aab --output=moto.apks --mode=universal \
             --ks="$signing_dir/store.jks" --ks-key-alias="$ANDROID_KEY_ALIAS" \
             --ks-pass="file:$signing_dir/store.pass" --key-pass="file:$signing_dir/key.pass"
           unzip -p moto.apks universal.apk > "$signing_dir/universal.apk"
+          echo "::notice::Universal APK generated"
           apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
-          cert="$("$apksigner" verify --print-certs "$signing_dir/universal.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
-          test "$cert" = d88ecfc61a95b58b533e3896378a2d70894d6ef274d8c56c9f90a77c544e8d79
+          test -x "$apksigner" || { echo "::error::Android SDK apksigner unavailable"; exit 1; }
+          "$apksigner" verify --print-certs "$signing_dir/universal.apk" > "$signing_dir/apksigner.txt"
+          python3 - "$signing_dir/apksigner.txt" "$expected_cert" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+          
+          report = Path(sys.argv[1]).read_text()
+          digests = set(re.findall(r"^Signer .*?certificate SHA-256 digest:\s*([a-fA-F0-9]{64})\s*$", report, re.M))
+          if {digest.lower() for digest in digests} != {sys.argv[2]}:
+              raise SystemExit("APK signature verification did not yield the expected signer")
+          PY
+          echo "::notice::APK signer verified"
           openssl cms -encrypt -binary -aes256 -in moto.apks -outform DER -out moto.apks.cms recipient.pem
 
       - name: Return encrypted APK set
