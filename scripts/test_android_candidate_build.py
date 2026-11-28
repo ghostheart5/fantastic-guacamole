@@ -434,7 +434,7 @@ class CandidateVerifierTests(unittest.TestCase):
                     properties = dict(line.split("=", 1) for line in
                         (home / "gradle.properties").read_text().splitlines())
                     self.assertEqual(properties["org.gradle.jvmargs"],
-                        "-Xmx4g -XX:MaxMetaspaceSize=512m -XX:ReservedCodeCacheSize=256m "
+                        "-Xmx4g -XX:MaxMetaspaceSize=1024m -XX:ReservedCodeCacheSize=256m "
                         "-XX:-HeapDumpOnOutOfMemoryError")
                     self.assertEqual(properties["org.gradle.workers.max"], "1")
                     self.assertEqual(properties["org.gradle.parallel"], "false")
