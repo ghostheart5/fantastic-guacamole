@@ -265,7 +265,7 @@ def signing_environment(tooling, runner_temp):
         (home / "gradle.properties").write_text(
             # Hosted FULL-symbol AAB finalization exhausted the app's 1536m
             # local-build heap. Override only this disposable Gradle home.
-            "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=512m "
+            "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1024m "
             "-XX:ReservedCodeCacheSize=256m -XX:-HeapDumpOnOutOfMemoryError\n"
             "org.gradle.workers.max=1\norg.gradle.parallel=false\n"
             "org.gradle.daemon=false\norg.gradle.configuration-cache=false\n"
