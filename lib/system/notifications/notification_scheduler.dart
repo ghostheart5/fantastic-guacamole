@@ -265,10 +265,11 @@ class NotificationScheduler implements NotificationSchedulerPort {
   );
 
   // Null until Android reports its special-access status (or off Android).
-  final ValueNotifier<bool?> exactHabitAlarmAccess = ValueNotifier<bool?>(null);
+  static final ValueNotifier<bool?> exactHabitAlarmAccess =
+      ValueNotifier<bool?>(null);
 
-  Future<void> requestExactHabitAlarmAccess() async {
-    final android = _plugin
+  static Future<void> requestExactHabitAlarmAccess() async {
+    final android = _instance._plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();

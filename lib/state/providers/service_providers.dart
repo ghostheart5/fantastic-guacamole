@@ -1,3 +1,4 @@
+import 'package:fantastic_guacamole/system/notifications/notification_scheduler.dart';
 import 'dart:async';
 
 import 'package:fantastic_guacamole/config/env.dart';
@@ -59,13 +60,12 @@ final reminderOrchestratorServiceProvider =
     Provider<ReminderOrchestratorService>((Ref ref) {
       final scope = ref.watch(accountStorageScopeProvider);
       final occurrences = ref.watch(habitOccurrenceRepositoryProvider);
-      final scheduler = ref.read(notificationSchedulerProvider);
       return ReminderOrchestratorService(
         preferences: ref.watch(accountSharedPrefsStoreProvider),
         notifications: ref.read(notificationsServiceProvider),
-        scheduler: scheduler,
+        scheduler: ref.read(notificationSchedulerProvider),
         exactHabitAlarmsEnabled: () =>
-            scheduler.exactHabitAlarmAccess.value == true,
+            NotificationScheduler.exactHabitAlarmAccess.value == true,
         accountScope: scope.isWritable && scope.rawUserId != null
             ? AccountDataRegistry.accountDigest(scope.rawUserId!)
             : null,
