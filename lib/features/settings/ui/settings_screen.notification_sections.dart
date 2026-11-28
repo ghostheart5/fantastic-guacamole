@@ -168,10 +168,11 @@ class _ReminderHealthRow extends ConsumerWidget {
     final ReminderOrchestratorService reminders = ref.watch(
       reminderOrchestratorServiceProvider,
     );
+    final exactAccess = ref.watch(exactHabitAlarmAccessProvider);
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[
         permission,
-        NotificationScheduler.exactHabitAlarmAccess,
+        exactAccess,
         reminders.lastReminderResult,
         reminders.lastHabitReminderResult,
       ]),
@@ -237,9 +238,7 @@ class _ReminderHealthRow extends ConsumerWidget {
                         onPressed: () => unawaited(action.$2()),
                         child: Text(action.$1),
                       ),
-                    if (good &&
-                        NotificationScheduler.exactHabitAlarmAccess.value ==
-                            false) ...[
+                    if (good && exactAccess.value == false) ...[
                       Text(
                         journeyText(
                           context,
@@ -248,14 +247,11 @@ class _ReminderHealthRow extends ConsumerWidget {
                         ),
                       ),
                       TextButton(
-                        onPressed: () async {
-                          final actions = ref.read(settingsUiActionsProvider);
-                          await NotificationScheduler.requestExactHabitAlarmAccess();
-                          if (context.mounted) {
-                            await actions
-                                .refreshNotificationPermissionAndReminders();
-                          }
-                        },
+                        onPressed: () => unawaited(
+                          ref
+                              .read(notificationPermissionProvider.notifier)
+                              .requestExactHabitAlarmAccess(),
+                        ),
                         child: Text(
                           journeyText(
                             context,

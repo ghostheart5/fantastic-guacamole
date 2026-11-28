@@ -5,6 +5,7 @@ import 'package:fantastic_guacamole/state/providers/account_scoped_store_provide
 import 'package:fantastic_guacamole/state/providers/account_storage_scope_provider.dart';
 import 'package:fantastic_guacamole/state/providers/repository_providers.dart';
 import 'package:fantastic_guacamole/state/providers/settings_ui_provider.dart';
+import 'package:fantastic_guacamole/system/notifications/notification_scheduler.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -38,6 +39,10 @@ final notificationPermissionSupportedProvider = Provider<bool>(
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS ||
           defaultTargetPlatform == TargetPlatform.macOS),
+);
+
+final exactHabitAlarmAccessProvider = Provider<ValueListenable<bool?>>(
+  (ref) => NotificationScheduler.exactHabitAlarmAccess,
 );
 
 final notificationPermissionProvider =
@@ -106,6 +111,23 @@ class NotificationPermissionController
     }
     if (granted && owner.isCurrent) await _forgetRefusal();
     return granted;
+  }
+
+  /// Opens Android's special access settings after an explicit request.
+  Future<void> requestExactHabitAlarmAccess() async {
+    final AccountOperation owner = AccountOperation.capture(ref);
+    final SettingsUiActions actions = ref.read(settingsUiActionsProvider);
+    try {
+      await NotificationScheduler.requestExactHabitAlarmAccess();
+      if (owner.isCurrent &&
+          NotificationScheduler.exactHabitAlarmAccess.value == true) {
+        await actions.refreshNotificationPermissionAndReminders();
+      }
+    } on Object catch (error) {
+      Logger.warn(
+        'Exact habit alarm access request failed (${error.runtimeType}).',
+      );
+    }
   }
 
   /// Shows the system dialog through [via], or the plain local request.
