@@ -748,7 +748,6 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
         return;
       }
       await widget.authService.signUp(email: email, password: password);
-      await widget.authService.sendEmailVerification();
       AppAnalytics.track(
         'login_event',
         params: <String, Object?>{'provider': 'email', 'mode': 'signup'},
