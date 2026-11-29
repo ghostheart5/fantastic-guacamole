@@ -392,6 +392,39 @@ void main() {
     expect(find.text('Your account'), findsOneWidget);
   });
 
+  testWidgets('signup does not request a duplicate confirmation email', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final service = _FakeAuthService(confirmSignupByEmail: true);
+    addTearDown(service.dispose);
+    await pumpGate(tester, service);
+    for (int i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final toggle = find.text('Create Account');
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('login-email-field')),
+      'qa@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('login-password-field')),
+      'TestPassword123',
+    );
+    final submit = find.text('Create account');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(service.signUpCalls, 1);
+    expect(service.verificationResendCalls, 0);
+    expect(service.currentUser, isNull);
+  });
+
   testWidgets('forgot password sends a reset for a valid email', (
     WidgetTester tester,
   ) async {
@@ -624,9 +657,10 @@ const IntelligenceState _configuredIntelligenceState = IntelligenceState(
 /// Drives the auth-state stream the way a real backend would: sign-in and
 /// sign-out push emissions rather than the gate polling for a user.
 class _FakeAuthService implements AuthServiceContract, PasswordRecoveryAuth {
-  _FakeAuthService({this.failWith});
+  _FakeAuthService({this.failWith, this.confirmSignupByEmail = false});
 
   final String? failWith;
+  final bool confirmSignupByEmail;
   final StreamController<User?> _authState =
       StreamController<User?>.broadcast();
   final StreamController<PasswordRecoveryState> _recoveryState =
@@ -635,6 +669,8 @@ class _FakeAuthService implements AuthServiceContract, PasswordRecoveryAuth {
 
   User? _current;
   int signInCalls = 0;
+  int signUpCalls = 0;
+  int verificationResendCalls = 0;
   final List<String> passwordResetCalls = <String>[];
 
   void dispose() {
@@ -705,7 +741,13 @@ class _FakeAuthService implements AuthServiceContract, PasswordRecoveryAuth {
   Future<UserCredential> signUp({
     required String email,
     required String password,
-  }) => signIn(email: email, password: password);
+  }) async {
+    signUpCalls++;
+    if (!confirmSignupByEmail) return signIn(email: email, password: password);
+    return UserCredential(
+      user: User(id: 'pending-signup', email: email, emailVerified: false),
+    );
+  }
 
   @override
   Future<String?> getIdToken({bool forceRefresh = false}) async =>
@@ -733,7 +775,9 @@ class _FakeAuthService implements AuthServiceContract, PasswordRecoveryAuth {
   Future<User?> reloadCurrentUser() async => _current;
 
   @override
-  Future<void> sendEmailVerification() async {}
+  Future<void> sendEmailVerification() async {
+    verificationResendCalls++;
+  }
 
   @override
   Future<void> sendPasswordReset(String email) async {
