@@ -1,0 +1,119 @@
+name: Generate Moto test APKs from candidate 2026112802
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_run:
+        description: Successful Android Candidate Build Only run for the pinned source
+        required: true
+        type: string
+      bundle_sha256:
+        description: Independently verified SHA-256 of the candidate AAB
+        required: true
+        type: string
+      recipient_certificate:
+        description: PEM certificate for encrypting the returned test APK set
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  prepare:
+    if: github.repository == 'ghostheart5/fantastic-guacamole' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 15
+    steps:
+      - name: Verify and prepare the exact candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN: ${{ inputs.candidate_run }}
+          BUNDLE_SHA256: ${{ inputs.bundle_sha256 }}
+          RECIPIENT_CERTIFICATE: ${{ inputs.recipient_certificate }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          printf '%s\n' "$RECIPIENT_CERTIFICATE" > recipient.pem
+          openssl x509 -in recipient.pem -noout -checkend 0
+          fingerprint="$(openssl x509 -in recipient.pem -noout -fingerprint -sha256 | cut -d= -f2)"
+          test "$fingerprint" = F0:15:B6:24:E7:82:09:F0:B2:18:30:0E:05:CA:1A:43:63:F0:FE:AD:CA:81:B2:A8:A8:2C:2B:07:9F:5F:6A:28
+          [[ "$CANDIDATE_RUN" =~ ^[0-9]+$ && "$BUNDLE_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          source=a8b0aaf487a4eb38f84bc0b130b2b460e7d99ee9
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN")"
+          jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .head_branch == "main" and .event == "workflow_dispatch" and
+            .path == ".github/workflows/android-candidate-build.yml" and
+            .repository.full_name == $repo and .conclusion == "success"
+          ' <<< "$run" >/dev/null
+          attempt="$(jq -r .run_attempt <<< "$run")"
+          artifact="chronospark-candidate-$source-$CANDIDATE_RUN-$attempt"
+          artifact_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN/artifacts" | jq -r --arg artifact "$artifact" '.artifacts[] | select(.name == $artifact and .expired == false) | .id')"
+          [[ "$artifact_id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > candidate.zip
+          mkdir moto-candidate
+          python3 - <<'PY'
+          from hashlib import sha256
+          import json
+          import os
+          from pathlib import Path
+          from zipfile import ZipFile
+          
+          with ZipFile("candidate.zip") as archive:
+              bundle = archive.read("app-release.aab")
+              evidence = json.loads(archive.read("candidate.json"))
+          assert evidence["sourceSha"] == "a8b0aaf487a4eb38f84bc0b130b2b460e7d99ee9"
+          assert evidence["versionCode"] == 2026112802
+          assert evidence["compiledBillingPermission"] is False
+          if sha256(bundle).hexdigest() != os.environ["BUNDLE_SHA256"] or evidence["aabSha256"] != os.environ["BUNDLE_SHA256"]:
+              raise SystemExit("Candidate bundle SHA-256 mismatch")
+          Path("moto-candidate/app-release.aab").write_bytes(bundle)
+          PY
+          curl --fail --location --silent --show-error \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar \
+            --output bundletool.jar
+          echo 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  bundletool.jar' | sha256sum --check --strict
+
+      - name: Generate signed APKs and verify their certificate
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          signing_dir="$(mktemp -d)"
+          trap 'rm -rf "$signing_dir"; rm -f moto.apks' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$signing_dir/store.jks"
+          printf '%s\n' "$ANDROID_STORE_PASSWORD" > "$signing_dir/store.pass"
+          printf '%s\n' "$ANDROID_KEY_PASSWORD" > "$signing_dir/key.pass"
+          expected_cert=d88ecfc61a95b58b533e3896378a2d70894d6ef274d8c56c9f90a77c544e8d79
+          keytool -exportcert -keystore "$signing_dir/store.jks" -alias "$ANDROID_KEY_ALIAS" \
+            -storepass:file "$signing_dir/store.pass" -file "$signing_dir/signer.der"
+          echo "$expected_cert  $signing_dir/signer.der" | sha256sum --check --strict
+          echo "::notice::Signing key certificate verified"
+          java -jar bundletool.jar build-apks \
+            --bundle=moto-candidate/app-release.aab --output=moto.apks --mode=universal \
+            --ks="$signing_dir/store.jks" --ks-key-alias="$ANDROID_KEY_ALIAS" \
+            --ks-pass="file:$signing_dir/store.pass" --key-pass="file:$signing_dir/key.pass"
+          unzip -p moto.apks universal.apk > "$signing_dir/universal.apk"
+          echo "::notice::Universal APK generated"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+          test -x "$apksigner" || { echo "::error::Android SDK apksigner unavailable"; exit 1; }
+          "$apksigner" verify "$signing_dir/universal.apk"
+          echo "::notice::APK signature verified; the Moto operator must verify the APK certificate before installation"
+          openssl cms -encrypt -binary -aes256 -in moto.apks -outform DER -out moto.apks.cms recipient.pem
+
+      - name: Return encrypted APK set
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: moto-test-2026112802-encrypted
+          path: ${{ runner.temp }}/moto.apks.cms
+          if-no-files-found: error
+          retention-days: 1
+
