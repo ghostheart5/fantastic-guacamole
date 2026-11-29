@@ -11,12 +11,12 @@ import tempfile
 
 GIB = 1024 ** 3
 HEAP_BYTES = 4 * GIB
-METASPACE_BYTES = 512 * 1024 ** 2
+METASPACE_BYTES = GIB
 CODE_CACHE_BYTES = 256 * 1024 ** 2
 HEADROOM_BYTES = 2 * GIB
 REQUIRED_BYTES = HEAP_BYTES + METASPACE_BYTES + CODE_CACHE_BYTES + HEADROOM_BYTES
 PROPERTIES = (
-    "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=512m "
+    "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g "
     "-XX:ReservedCodeCacheSize=256m -XX:-HeapDumpOnOutOfMemoryError\n"
     "org.gradle.workers.max=1\norg.gradle.parallel=false\n"
     "org.gradle.daemon=false\norg.gradle.configuration-cache=false\n"
