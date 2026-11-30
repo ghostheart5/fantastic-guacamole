@@ -24,7 +24,9 @@ The October 22–23 repairs include Schedule navigation, clearer guidance and co
 
 Free planning tools are separate from cloud questions with a displayed credit quote. Review selected context, consent and the quote before confirmation. Eligible accounts may receive 20 included monthly credits without rollover; check Settings for the actual allowance, balance and reset. This is not unlimited AI or a universal credit grant.
 
-Settings explains guide replay and welcome/account setup separately, along with reminders, privacy and account controls. Optional Cloud Backup covers tasks, profile information and account preferences; goals, habits, notes and history are excluded. Keep your recovery key separately.
+Settings explains guide replay and welcome/account setup separately, along with reminders, privacy and account controls. Cloud Backup is off by default. Before your first full backup, automatic backups include only tasks, profile and settings. If Cloud Backup is on and Settings has no full-backup button, only those records are backed up. Choose **Back up all planning data** and confirm to replace the previous cloud backup with this device’s data, including goals, habits, notes, task and habit history, decision outcomes and Schedule history.
+
+In Settings, check how your version refreshes a full backup. If it says older and automatic backups may only include tasks, profile and settings, choose “Back up all planning data” again after important changes. Automatic backups leave the last full copy untouched. If Settings says automatic backups keep all planning data up to date, this device can refresh its linked copy while Cloud Backup is on. If another device saves a newer copy with different data, automatic upload pauses. Check which changes you want to keep before restoring or making a new full backup. Keep your recovery key separately and restore the latest copy before backing up from a replacement device.
 
 Axiomara has no ads. Guidance can be revised or ignored and is not a substitute for qualified professional help. Privacy, terms, support and account-deletion routes remain available through the website.
 

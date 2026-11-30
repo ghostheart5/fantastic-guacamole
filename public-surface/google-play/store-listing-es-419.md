@@ -1,6 +1,6 @@
 # Axiomara store listing: es-419
 
-Updated October 22, 2026 for the current app terminology and backup coverage. Local copy only; not saved, submitted or published in Play Console. Package com.ghostheart5.chronospark is unchanged.
+Listing copy dated October 22, 2026. Backup description updated November 30, 2026. Local copy only; not saved, submitted or published in Play Console. Package com.ghostheart5.chronospark is unchanged.
 
 ## Nombre de la app
 
@@ -33,6 +33,8 @@ IA Y FUNCIONES DE PAGO OPCIONALES
 El chat con IA (que envía información a un servicio de IA externo) es opcional. Antes de confirmar una pregunta, Axiomara identifica el proveedor, el contexto seleccionado que podría enviarse y el costo previsto en créditos. Puedes rechazarla y continuar sin IA generativa. El acceso por suscripción y los créditos de IA aparecen por separado. Las funciones de pago disponibles y sus precios se muestran antes de comprar.
 
 COPIA DE SEGURIDAD OPCIONAL EN LA NUBE
-La copia en la nube está desactivada de forma predeterminada. Las copias automáticas y antiguas pueden incluir solo tareas, información del perfil y preferencias de la cuenta. Al elegir «Guardar todos los datos» y confirmar, la instantánea cifrada también incluye metas, hábitos, notas, historial de tareas y hábitos, resultados de decisiones e historial de horarios. Esto reemplaza la instantánea anterior en la nube con los datos de este dispositivo. Restaura la copia más reciente antes de hacer una copia desde otro dispositivo y guarda la clave de recuperación por separado. Los recuerdos privados, la información personal compartida para orientación y el historial local de Chat quedan excluidos de estas instantáneas en la nube.
+La copia en la nube está desactivada de forma predeterminada. Antes de tu primera copia completa, las copias automáticas solo incluyen tareas, perfil y ajustes. Si la copia en la nube está activada y en Ajustes no aparece el botón para hacer una copia completa, solo se guardan esos datos. Si eliges «Guardar todos los datos» y confirmas, la copia cifrada de este dispositivo reemplaza la anterior en la nube. Incluye también metas, hábitos, notas, el historial de tareas y hábitos, los resultados de tus decisiones y el historial de horarios.
+
+En Ajustes, comprueba cómo se actualiza la copia completa. Si las copias anteriores y automáticas pueden incluir solo tareas, perfil y ajustes, elige de nuevo «Guardar todos los datos» después de cambios importantes. Las copias automáticas dejan intacta la última copia completa. Si Ajustes indica que las copias automáticas lo mantienen todo al día, este dispositivo puede actualizar su copia vinculada mientras la copia en la nube esté activada. Si otro dispositivo guarda una copia más reciente con datos distintos, se detiene el envío automático. Revisa qué cambios quieres conservar antes de restaurar o hacer una nueva copia completa. Las copias antiguas pueden contener solo tareas, perfil y ajustes. Guarda la clave de recuperación por separado. Si cambias de dispositivo, restaura la copia más reciente antes de hacer otra. Los recuerdos privados, la información personal que compartiste para recibir orientación y el historial local de Chat quedan fuera de las copias en la nube.
 
 Axiomara está dirigida a personas de 18 años en adelante. Ayuda a planificar y tomar decisiones; no reemplaza apoyo profesional, médico, legal, financiero ni servicios de emergencia.
