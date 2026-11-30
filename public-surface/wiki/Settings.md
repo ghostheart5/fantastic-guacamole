@@ -18,6 +18,8 @@ Check whether Reflection Reminder or Goal Reminders is enabled and verify the di
 
 ## Account, privacy and recovery
 
-Review consent and selected context before using AI chat, which sends information to an external AI service. Sign-out, account deletion and store subscription cancellation are different actions. Deleting the app or account does not cancel store billing. Optional Cloud Backup covers tasks, profile information and account preferences; goals, habits, notes and history are excluded. Keep the recovery key separately and read the current recovery instructions before restoring.
+Review consent and selected context before using AI chat, which sends information to an external AI service. Sign-out, account deletion and store subscription cancellation are different actions. Deleting the app or account does not cancel store billing.
+
+Cloud Backup is off by default. When you turn it on, automatic backups initially include only tasks, profile and settings. For a full backup, choose **Back up all planning data** and confirm. This replaces the previous cloud copy with this device’s data and also includes goals, habits, notes, task and habit history, decision outcomes and Schedule history. While Cloud Backup is on, subsequent automatic backups on this device keep the same planning data up to date. Older backups may contain only tasks, profile and settings. Private memories and personal information shared for guidance stay on the device. Keep your recovery key separately. On a replacement device, restore the latest backup before making a new one.
 
 English and Spanish copy has source and automated coverage. Final native Spanish, TalkBack and every text scale are not certified by the October 23 phone sequence. Report controls that cannot be understood or reached through [[Support|support-page]].

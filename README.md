@@ -24,7 +24,7 @@ The October 22–23 repairs include Schedule navigation, clearer guidance and co
 
 Free planning tools are separate from cloud questions with a displayed credit quote. Review selected context, consent and the quote before confirmation. Eligible accounts may receive 20 included monthly credits without rollover; check Settings for the actual allowance, balance and reset. This is not unlimited AI or a universal credit grant.
 
-Settings explains guide replay and welcome/account setup separately, along with reminders, privacy and account controls. Optional Cloud Backup covers tasks, profile information and account preferences; goals, habits, notes and history are excluded. Keep your recovery key separately.
+Settings explains guide replay and welcome/account setup separately, along with reminders, privacy and account controls. Cloud Backup is off by default. Before your first full backup, automatic backups include only tasks, profile and settings. Choose **Back up all planning data** and confirm to replace the previous cloud backup with this device’s data, including goals, habits, notes, task and habit history, decision outcomes and Schedule history. While Cloud Backup is on, future automatic backups from this device keep the same records up to date. Keep your recovery key separately and restore the latest copy before backing up from a replacement device.
 
 Axiomara has no ads. Guidance can be revised or ignored and is not a substitute for qualified professional help. Privacy, terms, support and account-deletion routes remain available through the website.
 

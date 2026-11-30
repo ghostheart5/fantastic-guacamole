@@ -1,6 +1,6 @@
 # Axiomara store listing: en-US
 
-Updated October 22, 2026 for the current app terminology and backup coverage. Local copy only; not saved, submitted or published in Play Console. Package com.ghostheart5.chronospark is unchanged.
+Listing copy dated October 22, 2026. Backup description updated November 30, 2026. Local copy only; not saved, submitted or published in Play Console. Package com.ghostheart5.chronospark is unchanged.
 
 ## App name
 
@@ -33,6 +33,6 @@ OPTIONAL AI AND PAID FEATURES
 AI chat (which sends information to an external AI service) is optional. Before you confirm a question, Axiomara identifies the provider, the selected context that may be sent, and the expected credit cost. You can decline and continue with non-generative planning. Subscription access and spendable AI credits are shown separately. Available paid features and prices appear before purchase.
 
 OPTIONAL CLOUD BACKUP
-Cloud Backup is off by default. Automatic and older backups may include only tasks, profile information, and account preferences. When you choose “Back up all planning data” and confirm, the encrypted snapshot also includes goals, habits, notes, occurrence history, decision outcomes, and schedule history. This replaces the previous cloud snapshot with this device’s data. Restore the latest snapshot before backing up from a replacement device, and keep your recovery key separately. Private memories, personal information shared for guidance, and local Chat history are excluded from these cloud snapshots.
+Cloud Backup is off by default. Before your first full backup, automatic backups include only tasks, profile and settings. Choose “Back up all planning data” and confirm to replace the previous cloud copy with an encrypted snapshot from this device. It also includes goals, habits, notes, task and habit history, decision outcomes and schedule history. While Cloud Backup is on, later automatic backups from this device keep the same planning data up to date. Older backups may contain only tasks, profile and settings. Keep your recovery key separately. On a replacement device, restore the latest backup before making a new one. Private memories, personal information shared for guidance, and local Chat history are excluded from cloud backups.
 
 Axiomara is for adults 18 and over. It supports planning and decisions; it does not replace professional, medical, legal, financial, or emergency support.

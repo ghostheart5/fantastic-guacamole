@@ -30,7 +30,7 @@ La guía y la configuración de bienvenida son entradas distintas. Las explicaci
 
 Revisa los recordatorios activados y su hora. Android y las reglas de batería pueden afectar la entrega; no se garantiza una hora exacta. Borrar la app o la cuenta no cancela una suscripción de la tienda.
 
-La copia opcional en la nube cubre tareas, perfil y preferencias de la cuenta; no incluye metas, hábitos, notas ni historial. Conserva la clave de recuperación por separado.
+La copia en la nube está desactivada de forma predeterminada. Cuando la activas, las copias automáticas al principio solo incluyen tareas, perfil y ajustes. Para hacer una copia completa, elige **Guardar todos los datos** y confirma. La copia de este dispositivo reemplaza la anterior en la nube e incluye también metas, hábitos, notas, el historial de tareas y hábitos, los resultados de tus decisiones y el historial de la cronología. Mientras la copia en la nube esté activada, las siguientes copias automáticas de este dispositivo mantienen esos mismos datos al día. Las copias antiguas pueden contener solo las tareas, el perfil y los ajustes. Los recuerdos privados y la información personal que compartiste para recibir orientación permanecen en el dispositivo. Guarda la clave de recuperación por separado. Si cambias de dispositivo, restaura la copia más reciente antes de hacer otra.
 
 ## Disponibilidad y ayuda
 
