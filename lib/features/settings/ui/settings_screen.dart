@@ -1405,10 +1405,7 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _shareAppLink(
-    BuildContext context,
-    String failureLabel,
-  ) async {
+  Future<void> _shareAppLink(BuildContext context, String failureLabel) async {
     try {
       final box = context.findRenderObject() as RenderBox?;
       await SharePlus.instance.share(
