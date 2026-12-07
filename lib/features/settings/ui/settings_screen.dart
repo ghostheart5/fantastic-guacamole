@@ -696,39 +696,7 @@ class SettingsScreen extends ConsumerWidget {
                   child: Column(
                     children: [
                       const _HelpTile(),
-                      _NeonNavTile(
-                        title: copy('Rate Axiomara', 'Calificar Axiomara'),
-                        subtitle: copy(
-                          'Open Google Play to leave an honest review.',
-                          'Abre Google Play para dejar una reseña honesta.',
-                        ),
-                        onTap: () => unawaited(
-                          _openAppListing(
-                            context,
-                            ref,
-                            copy(
-                              'Google Play could not be opened.',
-                              'No se pudo abrir Google Play.',
-                            ),
-                          ),
-                        ),
-                      ),
-                      _NeonNavTile(
-                        title: copy('Share app', 'Compartir aplicación'),
-                        subtitle: copy(
-                          'Share only the Google Play link.',
-                          'Comparte solo el enlace de Google Play.',
-                        ),
-                        onTap: () => unawaited(
-                          _shareAppLink(
-                            context,
-                            copy(
-                              'Sharing is unavailable on this device.',
-                              'No se puede compartir en este dispositivo.',
-                            ),
-                          ),
-                        ),
-                      ),
+                      ..._appListingTiles(context, ref, copy),
                       _NeonNavTile(
                         title: copy('Privacy Policy', 'Política de privacidad'),
                         subtitle: AppUrls.privacy,
@@ -1382,46 +1350,6 @@ class SettingsScreen extends ConsumerWidget {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(copy.deletionFailed)));
-    }
-  }
-
-  Future<void> _openAppListing(
-    BuildContext context,
-    WidgetRef ref,
-    String failureLabel,
-  ) async {
-    bool opened = false;
-    try {
-      opened = await ref
-          .read(externalUrlServiceProvider)
-          .open(Uri.parse(AppUrls.googlePlay));
-    } on Exception {
-      // A missing or unavailable external handler is recoverable.
-    }
-    if (!opened && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(failureLabel)));
-    }
-  }
-
-  Future<void> _shareAppLink(BuildContext context, String failureLabel) async {
-    try {
-      final box = context.findRenderObject() as RenderBox?;
-      await SharePlus.instance.share(
-        ShareParams(
-          text: AppUrls.googlePlay,
-          sharePositionOrigin: box == null
-              ? null
-              : box.localToGlobal(Offset.zero) & box.size,
-        ),
-      );
-    } on Exception {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(failureLabel)));
-      }
     }
   }
 
