@@ -1318,6 +1318,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text(es ? 'Soporte' : 'Support'), findsOneWidget);
+      expect(
+        find.text(es ? 'Calificar Axiomara' : 'Rate Axiomara'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(es ? 'Compartir aplicación' : 'Share app'),
+        findsOneWidget,
+      );
       final Finder help = find.text(es ? 'Ayuda' : 'Help');
       await Scrollable.ensureVisible(tester.element(help), alignment: 0.5);
       await tester.pump();

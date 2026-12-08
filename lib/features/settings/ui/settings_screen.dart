@@ -61,6 +61,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 
 part 'settings_screen.sections.dart';
 part 'settings_screen.planning_sections.dart';
@@ -695,6 +696,7 @@ class SettingsScreen extends ConsumerWidget {
                   child: Column(
                     children: [
                       const _HelpTile(),
+                      ..._appListingTiles(context, ref, copy),
                       _NeonNavTile(
                         title: copy('Privacy Policy', 'Política de privacidad'),
                         subtitle: AppUrls.privacy,
