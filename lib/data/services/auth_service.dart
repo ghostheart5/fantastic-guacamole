@@ -510,18 +510,23 @@ class AuthService implements AuthServiceContract, PasswordRecoveryAuth {
         message: 'No signed-in user found.',
       );
     }
+    final bool usesExternalProvider = isExternalSignInProvider(
+      user.appMetadata['provider'],
+    );
     final String email = user.email?.trim() ?? '';
-    if (email.isEmpty) {
-      throw FirebaseAuthException(
-        code: 'missing-email',
-        message: 'Current account email is unavailable.',
-      );
-    }
-    if (password.trim().isEmpty) {
-      throw FirebaseAuthException(
-        code: 'missing-password',
-        message: 'Password is required to delete this account.',
-      );
+    if (!usesExternalProvider) {
+      if (email.isEmpty) {
+        throw FirebaseAuthException(
+          code: 'missing-email',
+          message: 'Current account email is unavailable.',
+        );
+      }
+      if (password.trim().isEmpty) {
+        throw FirebaseAuthException(
+          code: 'missing-password',
+          message: 'Password is required to delete this account.',
+        );
+      }
     }
 
     final String endpoint = _accountDeleteEndpoint.trim();
@@ -544,22 +549,37 @@ class AuthService implements AuthServiceContract, PasswordRecoveryAuth {
     AccountDeletionResult? acceptedResult;
 
     try {
-      final sb.AuthResponse reauthentication = await _auth.auth
-          .signInWithPassword(email: email, password: password);
-      final sb.Session? reauthenticatedSession = reauthentication.session;
-      final String? accessToken = reauthenticatedSession?.accessToken;
+      final String? accessToken;
+      if (usesExternalProvider) {
+        // Google and GitHub accounts have no Axiomara password. The server
+        // still requires a recent provider sign-in (HTTP 428 otherwise), so
+        // the current session token is only accepted shortly after sign-in.
+        final sb.Session? session = _auth.auth.currentSession;
+        accessToken = session?.accessToken;
+        if (session == null || session.user.id != user.id) {
+          throw FirebaseAuthException(
+            code: 'no-current-user',
+            message: 'Sign in again before deleting the account.',
+          );
+        }
+      } else {
+        final sb.AuthResponse reauthentication = await _auth.auth
+            .signInWithPassword(email: email, password: password);
+        final sb.Session? reauthenticatedSession = reauthentication.session;
+        accessToken = reauthenticatedSession?.accessToken;
+        if (reauthentication.user?.id != user.id ||
+            reauthenticatedSession?.user.id != user.id ||
+            _auth.auth.currentUser?.id != user.id) {
+          throw FirebaseAuthException(
+            code: 'auth-unavailable',
+            message: 'Account changed during re-authentication. Please retry.',
+          );
+        }
+      }
       if (accessToken == null || accessToken.trim().isEmpty) {
         throw FirebaseAuthException(
           code: 'auth-unavailable',
           message: 'Sign-in token missing after re-authentication.',
-        );
-      }
-      if (reauthentication.user?.id != user.id ||
-          reauthenticatedSession?.user.id != user.id ||
-          _auth.auth.currentUser?.id != user.id) {
-        throw FirebaseAuthException(
-          code: 'auth-unavailable',
-          message: 'Account changed during re-authentication. Please retry.',
         );
       }
 
@@ -576,6 +596,12 @@ class AuthService implements AuthServiceContract, PasswordRecoveryAuth {
           )
           .timeout(const Duration(seconds: 20));
 
+      if (response.statusCode == 428) {
+        throw FirebaseAuthException(
+          code: 'requires-recent-login',
+          message: 'Sign in again, then delete the account within 5 minutes.',
+        );
+      }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw FirebaseAuthException(
           code: 'operation-failed',
@@ -811,6 +837,13 @@ class AuthService implements AuthServiceContract, PasswordRecoveryAuth {
 
   static Uri? parseSecureHttpsEndpoint(String endpoint) {
     return secure_endpoint.parseSecureHttpsEndpoint(endpoint);
+  }
+
+  /// Whether an account signs in through Google or GitHub instead of an
+  /// Axiomara password.
+  static bool isExternalSignInProvider(Object? provider) {
+    final String value = provider?.toString().trim().toLowerCase() ?? '';
+    return value == 'google' || value == 'github';
   }
 
   static String deletionFailureMessage({

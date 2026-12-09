@@ -99,6 +99,15 @@ void main() {
       copy.deletionCouldNotComplete,
     );
     expect(
+      copy.friendlyDeleteError('requires-recent-login'),
+      copy.recentSignInRequired,
+    );
+    expect(copy.providerDeleteBody('Google'), contains('5 minutos'));
+    expect(
+      const SettingsSafetyCopy(isSpanish: false).providerDeleteBody('Google'),
+      allOf(contains('signed in with Google'), isNot(contains('page'))),
+    );
+    expect(
       accountDeletionOutcomeMessage(
         const AccountDeletionResult.pending(
           serverState: 'requested',
