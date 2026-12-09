@@ -156,17 +156,13 @@ final class SettingsSafetyCopy {
   String get keepMyAccount =>
       isSpanish ? 'Conservar mi cuenta' : 'Keep my account';
   String get continueLabel => isSpanish ? 'Continuar' : 'Continue';
-  String verifyWith(String provider) =>
-      isSpanish ? 'Verificar con $provider' : 'Verify with $provider';
   String providerDeleteBody(String provider) => isSpanish
-      ? 'Esta cuenta usa $provider y no tiene una contraseña de Axiomara para introducir aquí. Continúa a la página segura de eliminación de cuenta y sigue las instrucciones para verificar tu identidad.'
-      : 'This account uses $provider, so it does not have a Axiomara password to enter here. Continue to the secure account-deletion page and follow its identity-verification instructions.';
+      ? 'Esta cuenta usa $provider, así que no hay contraseña de Axiomara. Por seguridad, debes haber iniciado sesión con $provider en los últimos 5 minutos. Si pasó más tiempo, cierra sesión, vuelve a entrar con $provider y regresa aquí.'
+      : 'This account uses $provider, so there is no Axiomara password. For your safety, you must have signed in with $provider in the last 5 minutes. If it has been longer, sign out, sign back in with $provider, and come back here.';
+  String get recentSignInRequired => isSpanish
+      ? 'Por seguridad, cierra sesión, vuelve a iniciar sesión y elimina la cuenta en los siguientes 5 minutos.'
+      : 'For your safety, sign out, sign back in, and delete the account within 5 minutes.';
   String get cancel => isSpanish ? 'Cancelar' : 'Cancel';
-  String get continueSecurely =>
-      isSpanish ? 'Continuar de forma segura' : 'Continue securely';
-  String get hostedDeleteOpenFailed => isSpanish
-      ? 'No se pudo abrir la página alojada para eliminar la cuenta.'
-      : 'Unable to open the hosted account-deletion page.';
   String get confirmDeleteTitle => isSpanish
       ? 'Confirmar eliminación de cuenta'
       : 'Confirm account deletion';
@@ -201,6 +197,7 @@ final class SettingsSafetyCopy {
     'network-request-failed' ||
     'invalid-response' => deletionCouldNotComplete,
     'no-current-user' => signInExpired,
+    'requires-recent-login' => recentSignInRequired,
     _ => deletionFailed,
   };
 }
@@ -1223,98 +1220,92 @@ class SettingsScreen extends ConsumerWidget {
             .trim()
             .toLowerCase() ??
         'email';
-    if (provider == 'google' || provider == 'github') {
+    final bool usesExternalSignIn =
+        provider == 'google' || provider == 'github';
+    String secret = '';
+    if (usesExternalSignIn) {
       final String providerLabel = provider == 'google' ? 'Google' : 'GitHub';
-      final bool continueToHostedPath =
+      final bool confirmedProviderDelete =
           await showDialog<bool>(
             context: context,
             builder: (BuildContext dialogContext) => AlertDialog(
               icon: const Icon(Icons.verified_user_outlined),
-              title: Text(copy.verifyWith(providerLabel)),
+              title: Text(copy.confirmDeleteTitle),
               content: Text(copy.providerDeleteBody(providerLabel)),
               actions: <Widget>[
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(false),
                   child: Text(copy.cancel),
                 ),
-                FilledButton.icon(
+                FilledButton(
                   onPressed: () => Navigator.of(dialogContext).pop(true),
-                  icon: const Icon(Icons.open_in_new_rounded),
-                  label: Text(copy.continueSecurely),
+                  child: Text(copy.deleteAccount),
                 ),
               ],
             ),
           ) ??
           false;
-      if (!continueToHostedPath || !context.mounted) {
+      if (!confirmedProviderDelete || !context.mounted) {
         return;
       }
-      await _openExternalWithFallback(
+    } else {
+      bool obscurePassword = true;
+      final String? password = await showDialog<String>(
         context: context,
-        ref: ref,
-        url: AppUrls.deleteAccount,
-        fallbackRoute: routes.deleteAccount,
-        failureLabel: copy.hostedDeleteOpenFailed,
-      );
-      return;
-    }
-
-    bool obscurePassword = true;
-    final String? password = await showDialog<String>(
-      context: context,
-      builder: (BuildContext dialogContext) => TextControllerScope(
-        builder: (dialogContext, controllers) {
-          final passwordController = controllers.single;
-          return StatefulBuilder(
-            builder: (BuildContext _, StateSetter setState) {
-              return AlertDialog(
-                title: Text(copy.confirmDeleteTitle),
-                content: TextField(
-                  controller: passwordController,
-                  obscureText: obscurePassword,
-                  autofocus: true,
-                  decoration: InputDecoration(
-                    labelText: copy.accountPassword,
-                    suffixIcon: IconButton(
-                      tooltip: obscurePassword
-                          ? copy.showPassword
-                          : copy.hidePassword,
-                      onPressed: () => setState(() {
-                        obscurePassword = !obscurePassword;
-                      }),
-                      icon: Icon(
-                        obscurePassword
-                            ? Icons.visibility_off
-                            : Icons.visibility,
+        builder: (BuildContext dialogContext) => TextControllerScope(
+          builder: (dialogContext, controllers) {
+            final passwordController = controllers.single;
+            return StatefulBuilder(
+              builder: (BuildContext _, StateSetter setState) {
+                return AlertDialog(
+                  title: Text(copy.confirmDeleteTitle),
+                  content: TextField(
+                    controller: passwordController,
+                    obscureText: obscurePassword,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      labelText: copy.accountPassword,
+                      suffixIcon: IconButton(
+                        tooltip: obscurePassword
+                            ? copy.showPassword
+                            : copy.hidePassword,
+                        onPressed: () => setState(() {
+                          obscurePassword = !obscurePassword;
+                        }),
+                        icon: Icon(
+                          obscurePassword
+                              ? Icons.visibility_off
+                              : Icons.visibility,
+                        ),
                       ),
                     ),
+                    onSubmitted: (String value) {
+                      Navigator.of(dialogContext).pop(value.trim());
+                    },
                   ),
-                  onSubmitted: (String value) {
-                    Navigator.of(dialogContext).pop(value.trim());
-                  },
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(dialogContext).pop(),
-                    child: Text(copy.cancel),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.of(
-                      dialogContext,
-                    ).pop(passwordController.text.trim()),
-                    child: Text(copy.deleteAccount),
-                  ),
-                ],
-              );
-            },
-          );
-        },
-      ),
-    );
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      child: Text(copy.cancel),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.of(
+                        dialogContext,
+                      ).pop(passwordController.text.trim()),
+                      child: Text(copy.deleteAccount),
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        ),
+      );
 
-    final String secret = password?.trim() ?? '';
-    if (secret.isEmpty || !context.mounted) {
-      return;
+      secret = password?.trim() ?? '';
+      if (secret.isEmpty || !context.mounted) {
+        return;
+      }
     }
 
     ScaffoldMessenger.of(
