@@ -510,11 +510,11 @@ class AuthService implements AuthServiceContract, PasswordRecoveryAuth {
         message: 'No signed-in user found.',
       );
     }
-    final bool usesExternalProvider = isExternalSignInProvider(
+    final bool usesExternalSignIn = isExternalSignInMethod(
       user.appMetadata['provider'],
     );
     final String email = user.email?.trim() ?? '';
-    if (!usesExternalProvider) {
+    if (!usesExternalSignIn) {
       if (email.isEmpty) {
         throw FirebaseAuthException(
           code: 'missing-email',
@@ -550,7 +550,7 @@ class AuthService implements AuthServiceContract, PasswordRecoveryAuth {
 
     try {
       final String? accessToken;
-      if (usesExternalProvider) {
+      if (usesExternalSignIn) {
         // Google and GitHub accounts have no Axiomara password. The server
         // still requires a recent provider sign-in (HTTP 428 otherwise), so
         // the current session token is only accepted shortly after sign-in.
@@ -841,7 +841,7 @@ class AuthService implements AuthServiceContract, PasswordRecoveryAuth {
 
   /// Whether an account signs in through Google or GitHub instead of an
   /// Axiomara password.
-  static bool isExternalSignInProvider(Object? provider) {
+  static bool isExternalSignInMethod(Object? provider) {
     final String value = provider?.toString().trim().toLowerCase() ?? '';
     return value == 'google' || value == 'github';
   }

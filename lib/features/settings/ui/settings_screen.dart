@@ -1220,10 +1220,10 @@ class SettingsScreen extends ConsumerWidget {
             .trim()
             .toLowerCase() ??
         'email';
-    final bool usesExternalProvider =
+    final bool usesExternalSignIn =
         provider == 'google' || provider == 'github';
     String secret = '';
-    if (usesExternalProvider) {
+    if (usesExternalSignIn) {
       final String providerLabel = provider == 'google' ? 'Google' : 'GitHub';
       final bool confirmedProviderDelete =
           await showDialog<bool>(
