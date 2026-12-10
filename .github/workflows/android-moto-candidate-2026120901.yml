@@ -40,7 +40,7 @@ jobs:
           printf '%s\n' "$RECIPIENT_CERTIFICATE" > recipient.pem
           openssl x509 -in recipient.pem -noout -checkend 0
           fingerprint="$(openssl x509 -in recipient.pem -noout -fingerprint -sha256 | cut -d= -f2)"
-          test "$fingerprint" = F0:15:B6:24:E7:82:09:F0:B2:18:30:0E:05:CA:1A:43:63:F0:FE:AD:CA:81:B2:A8:A8:2C:2B:07:9F:5F:6A:28
+          test "$fingerprint" = 8A:FE:5D:F1:25:57:2B:D7:4B:0E:5F:CE:CD:07:5D:D6:4E:7F:24:EA:5A:FD:76:A2:83:E3:5B:5E:6B:FE:AB:4E
           [[ "$CANDIDATE_RUN" =~ ^[0-9]+$ && "$BUNDLE_SHA256" =~ ^[a-f0-9]{64}$ ]]
           source=d92f9a70a401964b26df588e3f0569cf07576d08
           run="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN")"
