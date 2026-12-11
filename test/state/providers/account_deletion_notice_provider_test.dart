@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('deletion notice survives until taken once', () {
+  test('deletion notice stays until dismissed', () {
     final ProviderContainer container = ProviderContainer();
     addTearDown(container.dispose);
     final AccountDeletionNotice notice = container.read(
@@ -16,9 +16,13 @@ void main() {
       container.read(accountDeletionNoticeProvider),
       'Account deletion completed.',
     );
-    expect(notice.take(), 'Account deletion completed.');
+    // Reading it again (for example from a second sign-in screen) keeps it.
+    expect(
+      container.read(accountDeletionNoticeProvider),
+      'Account deletion completed.',
+    );
+    notice.dismiss();
     expect(container.read(accountDeletionNoticeProvider), isNull);
-    expect(notice.take(), isNull);
   });
 
   test('blank deletion notice is ignored', () {
