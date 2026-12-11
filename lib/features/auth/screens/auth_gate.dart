@@ -10,6 +10,7 @@ import 'package:fantastic_guacamole/features/auth/ui/login_screen.dart';
 import 'package:fantastic_guacamole/l10n/journey_copy.dart';
 import 'package:fantastic_guacamole/l10n/auth_status_copy.dart';
 import 'package:fantastic_guacamole/state/core/app_providers.dart';
+import 'package:fantastic_guacamole/state/providers/account_deletion_notice_provider.dart';
 import 'package:fantastic_guacamole/state/providers/auth_provider.dart';
 import 'package:fantastic_guacamole/state/providers/account_storage_scope_provider.dart';
 import 'package:fantastic_guacamole/state/providers/intelligence_provider.dart';
@@ -597,6 +598,7 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
   bool _signUpMode = false;
   bool _submitting = false;
   bool _returningToWelcome = false;
+  ScaffoldMessengerState? _deletionNoticeMessenger;
 
   @override
   void initState() {
@@ -605,12 +607,52 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
       if (!mounted) {
         return;
       }
+      _showPendingDeletionNotice();
       unawaited(_applyDeepLinkModeHint());
     });
   }
 
+  void _showPendingDeletionNotice() {
+    if (!mounted) {
+      return;
+    }
+    final String? message = ref
+        .read(accountDeletionNoticeProvider.notifier)
+        .take();
+    if (message == null) {
+      return;
+    }
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    _deletionNoticeMessenger = messenger;
+    messenger
+      ..hideCurrentMaterialBanner()
+      ..showMaterialBanner(
+        MaterialBanner(
+          key: const ValueKey('account-deletion-outcome-banner'),
+          content: Text(message),
+          leading: const Icon(Icons.info_outline_rounded),
+          actions: [
+            TextButton(
+              onPressed: messenger.hideCurrentMaterialBanner,
+              child: Text(MaterialLocalizations.of(context).okButtonLabel),
+            ),
+          ],
+        ),
+      );
+  }
+
   @override
   void dispose() {
+    // The banner belongs to the signed-out screen; don't carry it into the
+    // next screen once the user signs in.
+    final ScaffoldMessengerState? messenger = _deletionNoticeMessenger;
+    if (messenger != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (messenger.mounted) {
+          messenger.removeCurrentMaterialBanner();
+        }
+      });
+    }
     _emailController.dispose();
     _passwordController.dispose();
     _recoveryPasswordController.dispose();
@@ -620,6 +662,14 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(accountDeletionNoticeProvider, (_, String? next) {
+      if (next == null) {
+        return;
+      }
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _showPendingDeletionNotice(),
+      );
+    });
     final bool inRecoveryMode =
         widget.recoveryState.isPending && widget.recoveryAuth != null;
     if (inRecoveryMode) {
