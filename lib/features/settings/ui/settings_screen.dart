@@ -31,6 +31,7 @@ import 'package:fantastic_guacamole/features/settings/widgets/internal_credit_te
 import 'package:fantastic_guacamole/l10n/chronospark_localizations.dart';
 import 'package:fantastic_guacamole/l10n/journey_copy.dart';
 import 'package:fantastic_guacamole/state/app_state.dart';
+import 'package:fantastic_guacamole/state/providers/account_deletion_notice_provider.dart';
 import 'package:fantastic_guacamole/state/providers/account_onboarding_provider.dart';
 import 'package:fantastic_guacamole/ui/constants/app_assets.dart';
 import 'package:fantastic_guacamole/state/providers/auth_provider.dart';
@@ -1312,20 +1313,21 @@ class SettingsScreen extends ConsumerWidget {
       context,
     ).showSnackBar(SnackBar(content: Text(copy.deletingAccount)));
 
+    // Captured before the delete: signing out replaces this screen, so the
+    // outcome is handed to the sign-in screen instead of a snackbar here.
+    final AccountDeletionNotice deletionNotice = ref.read(
+      accountDeletionNoticeProvider.notifier,
+    );
     try {
       final AccountDeletionResult result = await ref
           .read(authServiceProvider)
           .deleteCurrentAccount(password: secret);
+      deletionNotice.publish(
+        accountDeletionOutcomeMessage(result, isSpanish: copy.isSpanish),
+      );
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            accountDeletionOutcomeMessage(result, isSpanish: copy.isSpanish),
-          ),
-        ),
-      );
       context.go(routes.login);
     } on FirebaseAuthException catch (error) {
       if (!context.mounted) {

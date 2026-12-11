@@ -6,10 +6,12 @@ import 'package:fantastic_guacamole/core/debug/app_analytics.dart';
 import 'package:fantastic_guacamole/core/storage/account_storage_scope.dart';
 import 'package:fantastic_guacamole/core/utils/validators.dart';
 import 'package:fantastic_guacamole/domain/models/deep_link_mode.dart';
+import 'package:fantastic_guacamole/features/auth/ui/account_deletion_notice_banner.dart';
 import 'package:fantastic_guacamole/features/auth/ui/login_screen.dart';
 import 'package:fantastic_guacamole/l10n/journey_copy.dart';
 import 'package:fantastic_guacamole/l10n/auth_status_copy.dart';
 import 'package:fantastic_guacamole/state/core/app_providers.dart';
+import 'package:fantastic_guacamole/state/providers/account_deletion_notice_provider.dart';
 import 'package:fantastic_guacamole/state/providers/auth_provider.dart';
 import 'package:fantastic_guacamole/state/providers/account_storage_scope_provider.dart';
 import 'package:fantastic_guacamole/state/providers/intelligence_provider.dart';
@@ -637,39 +639,50 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
           unawaited(_returnToWelcome());
         }
       },
-      child: LoginScreen(
-        emailController: _emailController,
-        passwordController: _passwordController,
-        obscurePassword: _obscuredPassword,
-        isSubmitting: _submitting,
-        isSignUpMode: _signUpMode,
-        allowSignUp: !widget.enableMockLogin,
-        startupError: widget.startupError,
-        showMockHint: widget.enableMockLogin,
-        mockHint: widget.enableMockLogin
-            ? 'QA tester build uses an isolated local test profile.'
-            : null,
-        showFirstRunGuide: canReturnToWelcome,
-        onTogglePassword: () {
-          setState(() => _obscuredPassword = !_obscuredPassword);
-        },
-        onToggleMode: () {
-          setState(() => _signUpMode = !_signUpMode);
-        },
-        onPrimaryAction: () => _runAuthAction(_handlePrimaryAction),
-        onForgotPassword: () => _runAuthAction(_handleForgotPassword),
-        onGoogleSignIn: () => _runAuthAction(_handleGoogleSignIn),
-        onGitHubSignIn: () => _runAuthAction(_handleGitHubSignIn),
-        onPrivacyPolicy: () =>
-            context.push(ref.read(routeSurfaceProvider).privacy),
-        onTermsOfService: () =>
-            context.push(ref.read(routeSurfaceProvider).terms),
-        onMockLogin: widget.enableMockLogin
-            ? () => _runAuthAction(_handleMockSignIn)
-            : null,
-        onSecondaryMockLogin: widget.enableMockLogin
-            ? () => _runAuthAction(_handleSecondaryMockSignIn)
-            : null,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          LoginScreen(
+            emailController: _emailController,
+            passwordController: _passwordController,
+            obscurePassword: _obscuredPassword,
+            isSubmitting: _submitting,
+            isSignUpMode: _signUpMode,
+            allowSignUp: !widget.enableMockLogin,
+            startupError: widget.startupError,
+            showMockHint: widget.enableMockLogin,
+            mockHint: widget.enableMockLogin
+                ? 'QA tester build uses an isolated local test profile.'
+                : null,
+            showFirstRunGuide: canReturnToWelcome,
+            onTogglePassword: () {
+              setState(() => _obscuredPassword = !_obscuredPassword);
+            },
+            onToggleMode: () {
+              setState(() => _signUpMode = !_signUpMode);
+            },
+            onPrimaryAction: () => _runAuthAction(_handlePrimaryAction),
+            onForgotPassword: () => _runAuthAction(_handleForgotPassword),
+            onGoogleSignIn: () => _runAuthAction(_handleGoogleSignIn),
+            onGitHubSignIn: () => _runAuthAction(_handleGitHubSignIn),
+            onPrivacyPolicy: () =>
+                context.push(ref.read(routeSurfaceProvider).privacy),
+            onTermsOfService: () =>
+                context.push(ref.read(routeSurfaceProvider).terms),
+            onMockLogin: widget.enableMockLogin
+                ? () => _runAuthAction(_handleMockSignIn)
+                : null,
+            onSecondaryMockLogin: widget.enableMockLogin
+                ? () => _runAuthAction(_handleSecondaryMockSignIn)
+                : null,
+          ),
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: AccountDeletionNoticeBanner(),
+          ),
+        ],
       ),
     );
   }
@@ -1017,6 +1030,8 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
       return;
     }
 
+    // A new sign-in attempt means the user has read the deletion outcome.
+    ref.read(accountDeletionNoticeProvider.notifier).dismiss();
     setState(() => _submitting = true);
     try {
       await action();
