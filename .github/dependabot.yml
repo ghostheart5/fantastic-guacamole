@@ -13,6 +13,17 @@ updates:
     groups:
       flutter-packages:
         patterns: ["*"]
+    # Dec 15, 2026 (Dom: "fix both"): the Dec 14 group PR failed CI. lottie 3.8.2 needs Dart 3.13 and intl 0.20.3 is
+    # held by Flutter 3.44.6's SDK pin, so neither installs on the pinned Flutter. Major versions (go_router 18,
+    # Firebase 5, notifications 23, permission_handler 13) change app behavior (the Firebase Messaging token calls are
+    # deprecated and fail `flutter analyze --fatal-infos`), so they come as a planned upgrade, not a weekly bump.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "lottie"
+        versions: [">=3.8.2"]
+      - dependency-name: "intl"
+        versions: [">=0.20.3"]
 
   - package-ecosystem: "gradle"
     directory: "/android"

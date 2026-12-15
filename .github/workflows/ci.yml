@@ -315,6 +315,14 @@ jobs:
             runAttempt = '${{ github.run_attempt }}'
           } | ConvertTo-Json | Set-Content artifacts/windows-golden-evidence/exact-commit.json
 
+      # Dec 15, 2026: the windows-2022 image stopped shipping unzip after Dec 11, and flutter-action's setup.sh needs it
+      # ("unzip: command not found", exit 127). Install it before Flutter is set up.
+      - name: Make sure unzip is available
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip --no-progress -y }
+          unzip -v | Select-Object -First 1
+
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
