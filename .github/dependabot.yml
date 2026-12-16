@@ -24,6 +24,9 @@ updates:
         versions: [">=3.8.2"]
       - dependency-name: "intl"
         versions: [">=0.20.3"]
+      # in_app_purchase_android stays at 0.5.2: lib/data/services/google_play_pending_compat.dart relies on it, and
+      # check_architecture.ps1 only allows that import at 0.5.2. Upgrading it means reviewing that file first.
+      - dependency-name: "in_app_purchase_android"
 
   - package-ecosystem: "gradle"
     directory: "/android"
