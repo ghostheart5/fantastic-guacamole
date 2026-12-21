@@ -229,7 +229,7 @@ jobs:
           path: build/release-evidence/
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
           channel: stable
           flutter-version: '3.44.6'
@@ -461,7 +461,7 @@ jobs:
         run: sha256sum --check app-release.aab.sha256
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           files: |
             release-artifacts/app/outputs/bundle/release/app-release.aab
